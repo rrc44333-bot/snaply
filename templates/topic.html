@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic</title>
+<style>
+  :root {
+    --ig-bg: #ffffff; --ig-text: #262626; --ig-gray: #8e8e8e;
+    --ig-border: #dbdbdb; --ig-blue: #0095f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: var(--ig-bg); color: var(--ig-text); }
+  .app { max-width: 430px; min-height: 100vh; margin: 0 auto; padding: 16px; }
+  .back { font-size: 26px; text-decoration: none; color: var(--ig-text); }
+  .topic { margin-top: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--ig-border); }
+  .who { font-weight: 600; font-size: 14px; }
+  .text { margin-top: 4px; font-size: 18px; overflow-wrap: anywhere; }
+  .left { margin-top: 6px; font-size: 13px; color: var(--ig-gray); }
+  .comment { padding: 10px 2px; border-bottom: 1px solid var(--ig-border); }
+  .comment .who { font-size: 13px; }
+  .comment .body { margin-top: 2px; font-size: 15px; overflow-wrap: anywhere; }
+  .empty { margin-top: 24px; text-align: center; color: var(--ig-gray); font-size: 14px; }
+  form { display: flex; gap: 8px; margin-top: 16px; }
+  input {
+    flex: 1; height: 44px; padding: 0 12px; font: inherit;
+    border: 1px solid var(--ig-border); border-radius: 8px;
+  }
+  button {
+    height: 44px; padding: 0 18px; border: none; border-radius: 8px;
+    background: var(--ig-blue); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <a class="back" href="/bitching">←</a>
+
+  <!-- topic: (id, owner_username, message, expires_at) -->
+  <div class="topic">
+    <div class="who">{{ topic[1] }}</div>
+    <div class="text">{{ topic[2] }}</div>
+    <div class="left" id="left">{{ (topic[3] - now + 59) // 60 }} min left</div>
+  </div>
+
+  <!-- Without JavaScript this form still works (method="post", name="comment").
+       With JavaScript, the script below sends the comment through the socket. -->
+  <form id="commentForm" action="/comment/{{ topic[0] }}" method="post">
+    <input id="commentInput" type="text" name="comment" maxlength="300"
+           placeholder="Add a comment (+2 min)" autocomplete="off">
+    <button type="submit">Send</button>
+  </form>
+
+  <!-- comments: (username, body, created_at) -->
+  <div id="comments">
+    {% for c in comments %}
+      <div class="comment">
+        <div class="who">{{ c[0] }}</div>
+        <div class="body">{{ c[1] }}</div>
+      </div>
+    {% else %}
+      <div class="empty" id="empty">No comments yet. Be the first!</div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+  const topicId = Number("{{ topic[0] }}");
+  let secondsLeft = Number("{{ topic[3] - now }}");
+
+  const socket = io();
+  const form   = document.getElementById('commentForm');
+  const input  = document.getElementById('commentInput');
+  const list   = document.getElementById('comments');
+  const leftEl = document.getElementById('left');
+  let connectedBefore = false;
+
+  // 1. Connected: join this topic's room
+  socket.on('connect', function () {
+    if (connectedBefore) {           // we were offline for a while: reload to catch up
+      window.location.reload();
+      return;
+    }
+    connectedBefore = true;
+    socket.emit('join_topic', { topic_id: topicId });
+  });
+
+  // 2. Send the comment through the socket, not through a page reload
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    const body = input.value.trim();
+    if (!body) return;
+    socket.emit('send_comment', { topic_id: topicId, body: body });
+    input.value = '';
+  });
+
+  // 3. A new comment arrived (from anyone in the room, including me)
+  socket.on('new_comment', function (m) {
+    if (m.topic_id !== topicId) return;
+
+    const empty = document.getElementById('empty');
+    if (empty) empty.remove();
+
+    const box  = document.createElement('div');
+    const who  = document.createElement('div');
+    const body = document.createElement('div');
+    box.className  = 'comment';
+    who.className  = 'who';
+    body.className = 'body';
+    who.textContent  = m.username;   // textContent, never innerHTML
+    body.textContent = m.body;
+    box.append(who, body);
+    list.append(box);
+    box.scrollIntoView({ block: 'nearest' });
+
+    secondsLeft = m.seconds_left;    // the topic just got more time
+    leftEl.textContent = Math.ceil(secondsLeft / 60) + ' min left';
+  });
+
+  // 4. The topic is over
+  socket.on('topic_ended', function () {
+    window.location.href = '/bitching';
+  });
+
+  // 5. A countdown that ticks every second
+  setInterval(function () {
+    secondsLeft -= 1;
+    if (secondsLeft <= 0) {
+      window.location.href = '/bitching';  
+      return;
+    }
+    leftEl.textContent = Math.ceil(secondsLeft / 60) + ' min left';
+  }, 1000);
+</script>
+</body>
+</html>

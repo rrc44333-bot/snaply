@@ -1,0 +1,5 @@
+flask
+Authlib
+Flask-OAuthlib
+flask_socketio
+simple-websocket

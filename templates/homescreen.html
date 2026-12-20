@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homescreen</title>
+<style>
+  /* Instagram colours */
+  :root {
+    --ig-bg: #ffffff;        /* page background */
+    --ig-text: #262626;      /* main text */
+    --ig-gray: #8e8e8e;      /* secondary text */
+    --ig-border: #dbdbdb;    /* box outlines */
+    --ig-blue: #0095f6;      /* blue accent */
+    /* the famous gradient: yellow > orange > pink > purple */
+    --ig-gradient: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5);
+  }
+
+  /* 1. BASE */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: var(--ig-bg);
+    color: var(--ig-text);
+  }
+
+  /* 2. The phone-sized column */
+  .app {
+    position: relative;
+    max-width: 430px;
+    min-height: 100vh;
+    margin: 0 auto;
+    background: var(--ig-bg);
+  }
+
+  /* 3. Followers (top left) and Following (top right) */
+  .stat {
+    position: absolute;
+    top: 20px;
+    text-align: center;
+    min-width: 90px;
+    height: 64px;
+    padding: 10px 14px;
+    border: 2px solid transparent;   /* space for the gradient border */
+    border-radius: 10px;
+    /* white fill inside, gradient behind the border */
+    background:
+      linear-gradient(var(--ig-bg), var(--ig-bg)) padding-box,
+      var(--ig-gradient) border-box;
+  }
+  .stat.left  { left: 20px; }
+  .stat.right { right: 20px; }
+  .stat .number { font-size: 20px; font-weight: 700; }
+  .stat .label  { font-size: 13px; color: var(--ig-gray); }
+  a.stat { display: block; text-decoration: none; color: inherit; }   /* link version of the box */
+
+  /* Log out link at the bottom */
+  .logout {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--ig-gray);
+    font-size: 14px;
+    text-decoration: none;
+  }
+
+  /* 3b. Search button (top centre, between the two boxes) */
+  .search {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 64px;
+    width: 100px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background:
+      linear-gradient(var(--ig-bg), var(--ig-bg)) padding-box,
+      var(--ig-gradient) border-box;
+    color: var(--ig-blue);           /* the unique colour for the letters */
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;                   /* centres the word inside the box */
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;           /* removes the link underline */
+  }
+
+  /* 3c. Topics button (below the username) */
+  .topics {
+    position: absolute;
+    top: calc(50% + 140px);          /* username ends about 117px below the centre */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 170px;
+    height: 48px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background:
+      linear-gradient(var(--ig-bg), var(--ig-bg)) padding-box,
+      var(--ig-gradient) border-box;
+    color: var(--ig-blue);
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
+
+  /* 4. Profile photo with the gradient ring */
+  .profile {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    padding: 4px;                    /* thickness of the gradient ring */
+    background: var(--ig-gradient);
+  }
+  .photo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 4px solid var(--ig-bg);  /* white gap between ring and photo */
+    background: #efefef;
+    display: grid;
+    place-items: center;
+    color: var(--ig-gray);
+    font-size: 56px;
+    font-weight: 700;
+    overflow: hidden;
+    cursor: pointer;                 /* shows it is clickable */
+  }
+  .photo img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* 5. Username below the photo */
+  .username {
+    position: absolute;
+    top: calc(50% + 95px);           /* photo is 150px tall: 75px below centre + a gap */
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 90%;
+    text-align: center;
+    overflow-wrap: anywhere;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ig-text);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Followers: top left. "followers_count" comes from Flask (0 if not sent). -->
+  <a class="stat left" href="/followers">
+    <div class="number">{{ followers_count or 0 }}</div>
+    <div class="label">Followers</div>
+  </a>
+
+  <!-- Following: top right. Click it to see the list. "following_count" comes from Flask. -->
+  <a class="stat right" href="/following">
+    <div class="number">{{ following_count or 0 }}</div>
+    <div class="label">Following</div>
+  </a>
+
+  <!-- Log out: bottom centre. Needs a /logout route in app.py that clears the session. -->
+  <a class="logout" href="/logout">Log out</a>
+
+  <!-- Topics button: goes to the /bitching page -->
+  <a class="topics" href="/bitching">Topics</a>
+
+  <!-- Search button: top centre -->
+  <a class="search" href="/search">Search</a>
+
+  <!-- Profile photo: centre. Click it to pick a photo. -->
+  <div class="profile">
+    <div class="photo" id="photo" title="Click to change photo">
+      {% if photo %}
+        <img src="{{ url_for('static', filename=photo) }}" alt="Profile photo">
+      {% else %}
+        +
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Username: below the photo. The variable "username" comes from Flask. -->
+  <div class="username">{{ username }}</div>
+
+  <!-- Hidden form. It sends the chosen photo to Flask.
+       enctype="multipart/form-data" is needed, or the file never arrives. -->
+  <form id="photoForm" action="/upload-photo" method="post" enctype="multipart/form-data" hidden>
+    <input type="file" id="photoInput" name="photo" accept="image/png, image/jpeg, image/webp">
+  </form>
+
+</div>
+
+<script>
+  const photo = document.getElementById('photo');
+  const input = document.getElementById('photoInput');
+  const form  = document.getElementById('photoForm');
+
+  const MAX_SIZE = 2 * 1024 * 1024;   // 2 MB
+
+  // 1. Clicking the circle opens the file picker
+  photo.addEventListener('click', function () { input.click(); });
+
+  // 2. When a file is chosen, check its size and send the form to Flask
+  input.addEventListener('change', function () {
+    const file = input.files[0];
+    if (!file) return;
+
+    if (file.size > MAX_SIZE) {
+      alert('Please choose an image smaller than 2 MB.');
+      input.value = '';               // forget the chosen file
+      return;
+    }
+    form.submit();                    // goes to /upload-photo
+  });
+</script>
+</body>
+</html>

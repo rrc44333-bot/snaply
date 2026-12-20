@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Following</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fafafa;
+            color: #262626;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: 40px auto;
+            background: white;
+            border: 1px solid #dbdbdb;
+            border-radius: 8px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 18px;
+            border-bottom: 1px solid #dbdbdb;
+        }
+
+        .header a {
+            text-decoration: none;
+            color: #262626;
+            font-size: 22px;
+        }
+
+        .header h2 {
+            font-size: 18px;
+            margin: 0;
+        }
+
+        .user {
+            display: flex;
+            align-items: center;
+            padding: 14px 18px;
+            gap: 14px;
+            border-bottom: 1px solid #efefef;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .username {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 45px 15px;
+            color: #8e8e8e;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <a href="/homescreen">←</a>
+        <h2>Following</h2>
+    </div>
+
+    {% if following_users %}
+
+        {% for user in following_users %}
+
+        <div class="user">
+
+            <img
+                class="avatar"
+                src="{{ url_for('static', filename=user[1] or 'uploads/defaultpfp.jpeg') }}"
+                alt="Profile photo"
+            >
+
+            <div class="username">
+                {{ user[0] }}
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty">
+            <h3>Not following anyone yet</h3>
+            <p>Search for people to follow.</p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topics</title>
+<style>
+  :root {
+    --ig-bg: #ffffff; --ig-text: #262626; --ig-gray: #8e8e8e;
+    --ig-border: #dbdbdb; --ig-blue: #0095f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: var(--ig-bg); color: var(--ig-text); }
+  .app { max-width: 430px; min-height: 100vh; margin: 0 auto; padding: 16px; }
+  .back { font-size: 26px; text-decoration: none; color: var(--ig-text); }
+  textarea {
+    width: 100%; height: 90px; margin-top: 16px; padding: 12px;
+    font: inherit; border: 1px solid var(--ig-border); border-radius: 8px; resize: none;
+  }
+  button {
+    width: 100%; height: 44px; margin-top: 8px; border: none; border-radius: 8px;
+    background: var(--ig-blue); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .topic { padding: 14px 2px; border-bottom: 1px solid var(--ig-border); }
+  a.topic { display: block; color: inherit; text-decoration: none; }
+  .who { font-weight: 600; font-size: 14px; }
+  .text { margin-top: 4px; overflow-wrap: anywhere; }
+  .left { margin-top: 4px; font-size: 13px; color: var(--ig-gray); }
+  .empty { margin-top: 40px; text-align: center; color: var(--ig-gray); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <a class="back" href="/homescreen">←</a>
+
+  <!-- Without JavaScript this form still works: method="post" and name="bitching_topic".
+       With JavaScript, the script below sends the topic through the socket instead. -->
+  <form id="topicForm" action="/start_bitching" method="post">
+    <textarea id="topicText" name="bitching_topic" maxlength="300" placeholder="Start a topic..."></textarea>
+    <button type="submit">Start (lives 5 minutes)</button>
+  </form>
+
+  <!-- data-id: the topic id.  data-left: seconds left, counted down by the script. -->
+  <div id="topics">
+    {% for t in topics %}
+      <a class="topic" href="/topic/{{ t[0] }}" data-id="{{ t[0] }}" data-left="{{ t[3] - now }}">
+        <div class="who">{{ t[1] }}</div>
+        <div class="text">{{ t[2] }}</div>
+        <div class="left">{{ (t[3] - now + 59) // 60 }} min left</div>
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="empty" id="empty"{% if topics %} hidden{% endif %}>No live topics. Start one!</div>
+
+</div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+  const socket  = io();
+  const listEl  = document.getElementById('topics');
+  const emptyEl = document.getElementById('empty');
+  const form    = document.getElementById('topicForm');
+  const textEl  = document.getElementById('topicText');
+  let connectedBefore = false;
+
+  function minutesText(seconds) {
+    return Math.ceil(seconds / 60) + ' min left';
+  }
+
+  // show the "No live topics" message only when the list is empty
+  function refreshEmpty() {
+    emptyEl.hidden = listEl.children.length > 0;
+  }
+
+  // build one topic box (textContent, never innerHTML, so nobody can inject HTML)
+  function addTopic(t) {
+    if (listEl.querySelector('[data-id="' + Number(t.id) + '"]')) return;   // already shown
+
+    const box  = document.createElement('a');
+    const who  = document.createElement('div');
+    const text = document.createElement('div');
+    const left = document.createElement('div');
+
+    box.className = 'topic';
+    box.href = '/topic/' + Number(t.id);
+    box.dataset.id = Number(t.id);
+    box.dataset.left = t.seconds_left;
+    who.className = 'who';    who.textContent  = t.username;
+    text.className = 'text';  text.textContent = t.text;
+    left.className = 'left';  left.textContent = minutesText(t.seconds_left);
+
+    box.append(who, text, left);
+    listEl.prepend(box);             // newest on top
+    refreshEmpty();
+  }
+
+  // 1. Connected: join the room of everyone who is looking at this list
+  socket.on('connect', function () {
+    if (connectedBefore) {           // we were offline for a while: reload to catch up
+      window.location.reload();
+      return;
+    }
+    connectedBefore = true;
+    socket.emit('join_list');
+  });
+
+  // 2. Send a new topic through the socket
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    const text = textEl.value.trim();
+    if (!text) return;
+    socket.emit('start_topic', { text: text });
+    textEl.value = '';
+  });
+
+  // 3. Someone started a topic (maybe me)
+  socket.on('new_topic', addTopic);
+
+  // 4. Someone commented, so a topic got more time
+  socket.on('topic_time', function (m) {
+    const box = listEl.querySelector('[data-id="' + Number(m.topic_id) + '"]');
+    if (!box) return;
+    box.dataset.left = m.seconds_left;
+    box.querySelector('.left').textContent = minutesText(m.seconds_left);
+  });
+
+  // 5. Every second: count down, and remove topics whose time is over
+  setInterval(function () {
+    listEl.querySelectorAll('.topic').forEach(function (box) {
+      const left = Number(box.dataset.left) - 1;
+      if (left <= 0) {
+        box.remove();
+        return;
+      }
+      box.dataset.left = left;
+      box.querySelector('.left').textContent = minutesText(left);
+    });
+    refreshEmpty();
+  }, 1000);
+</script>
+</body>
+</html>
