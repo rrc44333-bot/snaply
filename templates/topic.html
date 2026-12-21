@@ -1,139 +1,194 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Topic</title>
-<style>
-  :root {
-    --ig-bg: #ffffff; --ig-text: #262626; --ig-gray: #8e8e8e;
-    --ig-border: #dbdbdb; --ig-blue: #0095f6;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, sans-serif; background: var(--ig-bg); color: var(--ig-text); }
-  .app { max-width: 430px; min-height: 100vh; margin: 0 auto; padding: 16px; }
-  .back { font-size: 26px; text-decoration: none; color: var(--ig-text); }
-  .topic { margin-top: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--ig-border); }
-  .who { font-weight: 600; font-size: 14px; }
-  .text { margin-top: 4px; font-size: 18px; overflow-wrap: anywhere; }
-  .left { margin-top: 6px; font-size: 13px; color: var(--ig-gray); }
-  .comment { padding: 10px 2px; border-bottom: 1px solid var(--ig-border); }
-  .comment .who { font-size: 13px; }
-  .comment .body { margin-top: 2px; font-size: 15px; overflow-wrap: anywhere; }
-  .empty { margin-top: 24px; text-align: center; color: var(--ig-gray); font-size: 14px; }
-  form { display: flex; gap: 8px; margin-top: 16px; }
-  input {
-    flex: 1; height: 44px; padding: 0 12px; font: inherit;
-    border: 1px solid var(--ig-border); border-radius: 8px;
-  }
-  button {
-    height: 44px; padding: 0 18px; border: none; border-radius: 8px;
-    background: var(--ig-blue); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snaply — Topic</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('snaply-theme');
+        var theme = (saved === 'dark' || saved === 'light')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='snaply.css') }}">
+  <script src="{{ url_for('static', filename='snaply.js') }}" defer></script>
 </head>
 <body>
-<div class="app">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="topbar__left">
+          <a class="back-btn" href="/bitching" aria-label="Back to topics">
+            <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+          </a>
+          <a href="/homescreen" class="brand-wordmark" aria-label="Snaply home">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span>Snaply</span>
+          </a>
+        </div>
 
-  <a class="back" href="/bitching">←</a>
+        <nav class="topbar__nav" aria-label="Primary">
+          <a href="/homescreen" class="nav-pill">Home</a>
+          <a href="/search" class="nav-pill">Search</a>
+          <a href="/bitching" class="nav-pill is-active" aria-current="page">Topics</a>
+          <a href="/followers" class="nav-pill">Network</a>
+        </nav>
 
-  <!-- topic: (id, owner_username, message, expires_at) -->
-  <div class="topic">
-    <div class="who">{{ topic[1] }}</div>
-    <div class="text">{{ topic[2] }}</div>
-    <div class="left" id="left">{{ (topic[3] - now + 59) // 60 }} min left</div>
-  </div>
-
-  <!-- Without JavaScript this form still works (method="post", name="comment").
-       With JavaScript, the script below sends the comment through the socket. -->
-  <form id="commentForm" action="/comment/{{ topic[0] }}" method="post">
-    <input id="commentInput" type="text" name="comment" maxlength="300"
-           placeholder="Add a comment (+2 min)" autocomplete="off">
-    <button type="submit">Send</button>
-  </form>
-
-  <!-- comments: (username, body, created_at) -->
-  <div id="comments">
-    {% for c in comments %}
-      <div class="comment">
-        <div class="who">{{ c[0] }}</div>
-        <div class="body">{{ c[1] }}</div>
+        <div class="topbar__right">
+          <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" aria-pressed="false">
+            <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+            </span>
+            <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path></svg>
+            </span>
+            <span class="theme-toggle__thumb" aria-hidden="true">
+              <span class="theme-toggle__pill"></span>
+            </span>
+          </button>
+          <a class="btn btn-ghost btn-sm" href="/logout">Log out</a>
+        </div>
       </div>
-    {% else %}
-      <div class="empty" id="empty">No comments yet. Be the first!</div>
-    {% endfor %}
+    </header>
+
+    <main class="app-main app-main--narrow">
+      <article class="card topic-hero reveal" aria-label="Topic">
+        <div class="topic-card__top">
+          <span class="who topic-card__author">{{ topic[1] }}</span>
+          <span class="left topic-timer tabular-nums" id="left">{{ (topic[3] - now + 59) // 60 }} min left</span>
+        </div>
+        <h1 class="topic-hero__text">{{ topic[2] }}</h1>
+      </article>
+
+      <form class="comment-form reveal reveal-delay-1" id="commentForm" action="/comment/{{ topic[0] }}" method="post">
+        <input
+          class="input"
+          id="commentInput"
+          type="text"
+          name="comment"
+          maxlength="300"
+          placeholder="Add a comment (+2 min)"
+          autocomplete="off"
+          aria-label="Add a comment"
+        >
+        <button type="submit" class="btn btn-primary magnetic-btn">Send</button>
+      </form>
+
+      <section class="reveal reveal-delay-2" aria-label="Comments">
+        <div id="comments" class="comments-list">
+          {% for c in comments %}
+            <div class="comment comment-item">
+              <div class="who comment-item__author">{{ c[0] }}</div>
+              <div class="body comment-item__body">{{ c[1] }}</div>
+            </div>
+          {% else %}
+            <div class="empty-state" id="empty">
+              <h2 class="empty-state__title">No comments yet</h2>
+              <p class="empty-state__copy">Be the first to reply and extend this topic by 2 minutes.</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <a href="/homescreen" class="mobile-nav__item">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        <span>Home</span>
+      </a>
+      <a href="/search" class="mobile-nav__item">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <span>Search</span>
+      </a>
+      <a href="/bitching" class="mobile-nav__item is-active" aria-current="page">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <span>Topics</span>
+      </a>
+      <a href="/followers" class="mobile-nav__item">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span>Network</span>
+      </a>
+    </nav>
   </div>
 
-</div>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+    (function () {
+      const topicId = Number("{{ topic[0] }}");
+      let secondsLeft = Number("{{ topic[3] - now }}");
 
-<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-<script>
-  const topicId = Number("{{ topic[0] }}");
-  let secondsLeft = Number("{{ topic[3] - now }}");
+      const socket = typeof io === 'function' ? io() : null;
+      const form   = document.getElementById('commentForm');
+      const input  = document.getElementById('commentInput');
+      const list   = document.getElementById('comments');
+      const leftEl = document.getElementById('left');
+      let connectedBefore = false;
 
-  const socket = io();
-  const form   = document.getElementById('commentForm');
-  const input  = document.getElementById('commentInput');
-  const list   = document.getElementById('comments');
-  const leftEl = document.getElementById('left');
-  let connectedBefore = false;
+      if (socket) {
+        socket.on('connect', function () {
+          if (connectedBefore) {
+            window.location.reload();
+            return;
+          }
+          connectedBefore = true;
+          socket.emit('join_topic', { topic_id: topicId });
+        });
 
-  // 1. Connected: join this topic's room
-  socket.on('connect', function () {
-    if (connectedBefore) {           // we were offline for a while: reload to catch up
-      window.location.reload();
-      return;
-    }
-    connectedBefore = true;
-    socket.emit('join_topic', { topic_id: topicId });
-  });
+        socket.on('new_comment', function (m) {
+          if (m.topic_id !== topicId) return;
 
-  // 2. Send the comment through the socket, not through a page reload
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
-    const body = input.value.trim();
-    if (!body) return;
-    socket.emit('send_comment', { topic_id: topicId, body: body });
-    input.value = '';
-  });
+          const empty = document.getElementById('empty');
+          if (empty) empty.remove();
 
-  // 3. A new comment arrived (from anyone in the room, including me)
-  socket.on('new_comment', function (m) {
-    if (m.topic_id !== topicId) return;
+          const box  = document.createElement('div');
+          const who  = document.createElement('div');
+          const body = document.createElement('div');
+          box.className  = 'comment comment-item item-enter';
+          who.className  = 'who comment-item__author';
+          body.className = 'body comment-item__body';
+          who.textContent  = m.username;
+          body.textContent = m.body;
+          box.append(who, body);
+          list.append(box);
+          box.scrollIntoView({ block: 'nearest' });
 
-    const empty = document.getElementById('empty');
-    if (empty) empty.remove();
+          secondsLeft = m.seconds_left;
+          leftEl.textContent = Math.ceil(secondsLeft / 60) + ' min left';
+        });
 
-    const box  = document.createElement('div');
-    const who  = document.createElement('div');
-    const body = document.createElement('div');
-    box.className  = 'comment';
-    who.className  = 'who';
-    body.className = 'body';
-    who.textContent  = m.username;   // textContent, never innerHTML
-    body.textContent = m.body;
-    box.append(who, body);
-    list.append(box);
-    box.scrollIntoView({ block: 'nearest' });
+        socket.on('topic_ended', function () {
+          window.location.href = '/bitching';
+        });
+      }
 
-    secondsLeft = m.seconds_left;    // the topic just got more time
-    leftEl.textContent = Math.ceil(secondsLeft / 60) + ' min left';
-  });
+      form.addEventListener('submit', function (event) {
+        const body = input.value.trim();
+        if (!body) {
+          event.preventDefault();
+          return;
+        }
+        if (socket && socket.connected) {
+          event.preventDefault();
+          socket.emit('send_comment', { topic_id: topicId, body: body });
+          input.value = '';
+        }
+      });
 
-  // 4. The topic is over
-  socket.on('topic_ended', function () {
-    window.location.href = '/bitching';
-  });
-
-  // 5. A countdown that ticks every second
-  setInterval(function () {
-    secondsLeft -= 1;
-    if (secondsLeft <= 0) {
-      window.location.href = '/bitching';  
-      return;
-    }
-    leftEl.textContent = Math.ceil(secondsLeft / 60) + ' min left';
-  }, 1000);
-</script>
+      setInterval(function () {
+        secondsLeft -= 1;
+        if (secondsLeft <= 0) {
+          window.location.href = '/bitching';
+          return;
+        }
+        leftEl.textContent = Math.ceil(secondsLeft / 60) + ' min left';
+      }, 1000);
+    })();
+  </script>
 </body>
 </html>

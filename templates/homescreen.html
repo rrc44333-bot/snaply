@@ -1,227 +1,169 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Homescreen</title>
-<style>
-  /* Instagram colours */
-  :root {
-    --ig-bg: #ffffff;        /* page background */
-    --ig-text: #262626;      /* main text */
-    --ig-gray: #8e8e8e;      /* secondary text */
-    --ig-border: #dbdbdb;    /* box outlines */
-    --ig-blue: #0095f6;      /* blue accent */
-    /* the famous gradient: yellow > orange > pink > purple */
-    --ig-gradient: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5);
-  }
-
-  /* 1. BASE */
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: system-ui, sans-serif;
-    background: var(--ig-bg);
-    color: var(--ig-text);
-  }
-
-  /* 2. The phone-sized column */
-  .app {
-    position: relative;
-    max-width: 430px;
-    min-height: 100vh;
-    margin: 0 auto;
-    background: var(--ig-bg);
-  }
-
-  /* 3. Followers (top left) and Following (top right) */
-  .stat {
-    position: absolute;
-    top: 20px;
-    text-align: center;
-    min-width: 90px;
-    height: 64px;
-    padding: 10px 14px;
-    border: 2px solid transparent;   /* space for the gradient border */
-    border-radius: 10px;
-    /* white fill inside, gradient behind the border */
-    background:
-      linear-gradient(var(--ig-bg), var(--ig-bg)) padding-box,
-      var(--ig-gradient) border-box;
-  }
-  .stat.left  { left: 20px; }
-  .stat.right { right: 20px; }
-  .stat .number { font-size: 20px; font-weight: 700; }
-  .stat .label  { font-size: 13px; color: var(--ig-gray); }
-  a.stat { display: block; text-decoration: none; color: inherit; }   /* link version of the box */
-
-  /* Log out link at the bottom */
-  .logout {
-    position: absolute;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: var(--ig-gray);
-    font-size: 14px;
-    text-decoration: none;
-  }
-
-  /* 3b. Search button (top centre, between the two boxes) */
-  .search {
-    position: absolute;
-    top: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    height: 64px;
-    width: 100px;
-    border: 2px solid transparent;
-    border-radius: 10px;
-    background:
-      linear-gradient(var(--ig-bg), var(--ig-bg)) padding-box,
-      var(--ig-gradient) border-box;
-    color: var(--ig-blue);           /* the unique colour for the letters */
-    font: inherit;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;                   /* centres the word inside the box */
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;           /* removes the link underline */
-  }
-
-  /* 3c. Topics button (below the username) */
-  .topics {
-    position: absolute;
-    top: calc(50% + 140px);          /* username ends about 117px below the centre */
-    left: 50%;
-    transform: translateX(-50%);
-    width: 170px;
-    height: 48px;
-    border: 2px solid transparent;
-    border-radius: 10px;
-    background:
-      linear-gradient(var(--ig-bg), var(--ig-bg)) padding-box,
-      var(--ig-gradient) border-box;
-    color: var(--ig-blue);
-    font-size: 15px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-  }
-
-  /* 4. Profile photo with the gradient ring */
-  .profile {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 150px;
-    height: 150px;
-    border-radius: 50%;
-    padding: 4px;                    /* thickness of the gradient ring */
-    background: var(--ig-gradient);
-  }
-  .photo {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    border: 4px solid var(--ig-bg);  /* white gap between ring and photo */
-    background: #efefef;
-    display: grid;
-    place-items: center;
-    color: var(--ig-gray);
-    font-size: 56px;
-    font-weight: 700;
-    overflow: hidden;
-    cursor: pointer;                 /* shows it is clickable */
-  }
-  .photo img { width: 100%; height: 100%; object-fit: cover; }
-
-  /* 5. Username below the photo */
-  .username {
-    position: absolute;
-    top: calc(50% + 95px);           /* photo is 150px tall: 75px below centre + a gap */
-    left: 50%;
-    transform: translateX(-50%);
-    max-width: 90%;
-    text-align: center;
-    overflow-wrap: anywhere;
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--ig-text);
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snaply — Home</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('snaply-theme');
+        var theme = (saved === 'dark' || saved === 'light')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='snaply.css') }}">
+  <script src="{{ url_for('static', filename='snaply.js') }}" defer></script>
 </head>
 <body>
-<div class="app">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="topbar__left">
+          <a href="/homescreen" class="brand-wordmark" aria-label="Snaply home">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span>Snaply</span>
+          </a>
+        </div>
 
-  <!-- Followers: top left. "followers_count" comes from Flask (0 if not sent). -->
-  <a class="stat left" href="/followers">
-    <div class="number">{{ followers_count or 0 }}</div>
-    <div class="label">Followers</div>
-  </a>
+        <nav class="topbar__nav" aria-label="Primary">
+          <a href="/homescreen" class="nav-pill is-active" aria-current="page">Home</a>
+          <a href="/search" class="nav-pill">Search</a>
+          <a href="/bitching" class="nav-pill">Topics</a>
+          <a href="/followers" class="nav-pill">Network</a>
+        </nav>
 
-  <!-- Following: top right. Click it to see the list. "following_count" comes from Flask. -->
-  <a class="stat right" href="/following">
-    <div class="number">{{ following_count or 0 }}</div>
-    <div class="label">Following</div>
-  </a>
+        <div class="topbar__right">
+          <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" aria-pressed="false">
+            <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+            </span>
+            <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path></svg>
+            </span>
+            <span class="theme-toggle__thumb" aria-hidden="true">
+              <span class="theme-toggle__pill"></span>
+            </span>
+          </button>
+          <a class="btn btn-ghost btn-sm" href="/logout">Log out</a>
+        </div>
+      </div>
+    </header>
 
-  <!-- Log out: bottom centre. Needs a /logout route in app.py that clears the session. -->
-  <a class="logout" href="/logout">Log out</a>
+    <main class="app-main">
+      <div class="page-header reveal">
+        <div>
+          <span class="eyebrow">Your space</span>
+          <h1 class="page-title">Profile &amp; Activity</h1>
+        </div>
+      </div>
 
-  <!-- Topics button: goes to the /bitching page -->
-  <a class="topics" href="/bitching">Topics</a>
+      <div class="home-grid">
+        <section class="card profile-card reveal" aria-label="Profile">
+          <button type="button" class="avatar-button" id="photo" title="Click to change photo" aria-label="Change profile photo">
+            <span class="avatar-button__frame">
+              {% if photo %}
+                <img src="{{ url_for('static', filename=photo) }}" alt="Profile photo">
+              {% else %}
+                <span>+</span>
+              {% endif %}
+            </span>
+            <span class="avatar-button__badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            </span>
+          </button>
 
-  <!-- Search button: top centre -->
-  <a class="search" href="/search">Search</a>
+          <h2 class="profile-card__name">{{ username }}</h2>
+          <p class="profile-card__hint" id="photoHint">Tap your photo to upload a new avatar (max 2 MB)</p>
 
-  <!-- Profile photo: centre. Click it to pick a photo. -->
-  <div class="profile">
-    <div class="photo" id="photo" title="Click to change photo">
-      {% if photo %}
-        <img src="{{ url_for('static', filename=photo) }}" alt="Profile photo">
-      {% else %}
-        +
-      {% endif %}
-    </div>
+          <form id="photoForm" action="/upload-photo" method="post" enctype="multipart/form-data" hidden>
+            <input type="file" id="photoInput" name="photo" accept="image/png, image/jpeg, image/webp">
+          </form>
+        </section>
+
+        <section class="home-actions-col reveal reveal-delay-1" aria-label="Network and actions">
+          <div class="stats-row">
+            <a class="stat-card" href="/followers">
+              <span class="stat-card__value tabular-nums">{{ followers_count or 0 }}</span>
+              <span class="stat-card__label">
+                <span>Followers</span>
+                <span class="stat-card__arrow" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+
+            <a class="stat-card" href="/following">
+              <span class="stat-card__value tabular-nums">{{ following_count or 0 }}</span>
+              <span class="stat-card__label">
+                <span>Following</span>
+                <span class="stat-card__arrow" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </div>
+
+          <div class="card quick-actions">
+            <div class="quick-actions__title">Jump into Snaply</div>
+            <a class="btn btn-primary btn-full magnetic-btn" href="/bitching">Open Live Topics</a>
+            <a class="btn btn-secondary btn-full magnetic-btn" href="/search">Search People</a>
+          </div>
+
+          <div class="home-logout-row">
+            <a class="btn btn-ghost btn-sm" href="/logout">Log out of {{ username }}</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <a href="/homescreen" class="mobile-nav__item is-active" aria-current="page">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        <span>Home</span>
+      </a>
+      <a href="/search" class="mobile-nav__item">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <span>Search</span>
+      </a>
+      <a href="/bitching" class="mobile-nav__item">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <span>Topics</span>
+      </a>
+      <a href="/followers" class="mobile-nav__item">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span>Network</span>
+      </a>
+    </nav>
   </div>
 
-  <!-- Username: below the photo. The variable "username" comes from Flask. -->
-  <div class="username">{{ username }}</div>
+  <script>
+    (function () {
+      const photo = document.getElementById('photo');
+      const input = document.getElementById('photoInput');
+      const form  = document.getElementById('photoForm');
+      const hint  = document.getElementById('photoHint');
 
-  <!-- Hidden form. It sends the chosen photo to Flask.
-       enctype="multipart/form-data" is needed, or the file never arrives. -->
-  <form id="photoForm" action="/upload-photo" method="post" enctype="multipart/form-data" hidden>
-    <input type="file" id="photoInput" name="photo" accept="image/png, image/jpeg, image/webp">
-  </form>
+      const MAX_SIZE = 2 * 1024 * 1024;
 
-</div>
+      photo.addEventListener('click', function () {
+        input.click();
+      });
 
-<script>
-  const photo = document.getElementById('photo');
-  const input = document.getElementById('photoInput');
-  const form  = document.getElementById('photoForm');
+      input.addEventListener('change', function () {
+        const file = input.files[0];
+        if (!file) return;
 
-  const MAX_SIZE = 2 * 1024 * 1024;   // 2 MB
-
-  // 1. Clicking the circle opens the file picker
-  photo.addEventListener('click', function () { input.click(); });
-
-  // 2. When a file is chosen, check its size and send the form to Flask
-  input.addEventListener('change', function () {
-    const file = input.files[0];
-    if (!file) return;
-
-    if (file.size > MAX_SIZE) {
-      alert('Please choose an image smaller than 2 MB.');
-      input.value = '';               // forget the chosen file
-      return;
-    }
-    form.submit();                    // goes to /upload-photo
-  });
-</script>
+        if (file.size > MAX_SIZE) {
+          hint.textContent = 'Please choose an image smaller than 2 MB.';
+          hint.style.color = 'var(--error-text)';
+          input.value = '';
+          return;
+        }
+        hint.textContent = 'Uploading photo...';
+        form.submit();
+      });
+    })();
+  </script>
 </body>
 </html>

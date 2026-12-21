@@ -1,215 +1,151 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign up</title>
-<style>
-  /* Instagram colours (same as the other pages) */
-  :root {
-    --ig-bg: #ffffff;
-    --ig-text: #262626;
-    --ig-gray: #8e8e8e;
-    --ig-border: #dbdbdb;
-    --ig-blue: #0095f6;
-    --ig-red: #ed4956;
-    --ig-gradient: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5);
-  }
-
-  /* 1. BASE */
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: system-ui, sans-serif;
-    background: var(--ig-bg);
-    color: var(--ig-text);
-  }
-
-  /* 2. Phone-sized column, form in the middle */
-  .app {
-    max-width: 430px;
-    min-height: 100vh;
-    margin: 0 auto;
-    padding: 0 32px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  /* 3. Logo and short message */
-  .logo {
-    text-align: center;
-    font-size: 44px;
-    font-weight: 700;
-    font-style: italic;
-    margin-bottom: 8px;
-    background: var(--ig-gradient);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .subtitle {
-    text-align: center;
-    font-size: 15px;
-    color: var(--ig-gray);
-    margin-bottom: 24px;
-  }
-
-  /* 4. Input fields */
-  .field { position: relative; margin-bottom: 10px; }
-  .field input {
-    width: 100%;
-    height: 44px;
-    padding: 0 14px;
-    font: inherit;
-    font-size: 14px;
-    background: #fafafa;
-    border: 1px solid var(--ig-border);
-    border-radius: 8px;
-    outline: none;
-  }
-  .field input:focus { border-color: var(--ig-gray); }
-
-  .toggle {
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: none;
-    border: none;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ig-text);
-    cursor: pointer;
-  }
-
-  /* 5. Sign up button */
-  .signup-btn {
-    width: 100%;
-    height: 44px;
-    margin-top: 8px;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    color: #fff;
-    background: var(--ig-blue);
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .signup-btn:disabled { opacity: 0.4; cursor: default; }
-
-  /* 6. Error message (filled by Flask or by the script below) */
-  .error {
-    min-height: 20px;
-    margin-top: 12px;
-    text-align: center;
-    font-size: 14px;
-    color: var(--ig-red);
-  }
-
-  /* 7. Link back to log in */
-  .login-link {
-    margin-top: 28px;
-    padding-top: 20px;
-    border-top: 1px solid var(--ig-border);
-    text-align: center;
-    font-size: 14px;
-  }
-  .login-link a { color: var(--ig-blue); font-weight: 600; text-decoration: none; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snaply — Sign up</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('snaply-theme');
+        var theme = (saved === 'dark' || saved === 'light')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='snaply.css') }}">
+  <script src="{{ url_for('static', filename='snaply.js') }}" defer></script>
 </head>
 <body>
-<div class="app">
+  <div class="auth-shell">
+    <header class="auth-topbar reveal">
+      <a href="/" class="brand-wordmark" aria-label="Snaply">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>Snaply</span>
+      </a>
 
-  <div class="logo">Snaply</div>
-  <p class="subtitle">Create your account</p>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" aria-pressed="false">
+        <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+        </span>
+        <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path></svg>
+        </span>
+        <span class="theme-toggle__thumb" aria-hidden="true">
+          <span class="theme-toggle__pill"></span>
+        </span>
+      </button>
+    </header>
 
-  <!-- method="post" sends the form to Flask. Each input needs a name. -->
-  <form action="{{ url_for('signup') }}" method="POST" id="signupForm" novalidate>
+    <main class="auth-main">
+      <section class="auth-hero reveal">
+        <span class="eyebrow">Join the room</span>
+        <h1 class="auth-hero__headline">Claim your handle. Jump into <span>live</span> topics.</h1>
+        <p class="auth-hero__copy">
+          Create your profile in seconds, upload your avatar, find friends, and join ephemeral discussions in real time.
+        </p>
+        <div class="auth-hero__meta">
+          <span class="meta-chip"><span class="meta-chip__dot" aria-hidden="true"></span>Gmail registration</span>
+          <span class="meta-chip"><span class="meta-chip__dot" aria-hidden="true"></span>Custom avatar</span>
+          <span class="meta-chip"><span class="meta-chip__dot" aria-hidden="true"></span>Live WebSockets</span>
+        </div>
+      </section>
 
-    <div class="field">
-      <input type="text" id="username" name="username"
-             placeholder="Username" autocomplete="username"
-             value="{{ username }}">
-    </div>
+      <section class="card auth-card reveal reveal-delay-1" aria-label="Sign up">
+        <div class="auth-card__header">
+          <h2 class="auth-card__title">Create your account</h2>
+          <p class="auth-card__sub">Start fresh on Snaply.</p>
+        </div>
 
-    <div class="field">
-      <input type="email" id="email" name="email"
-             placeholder="Gmail address" autocomplete="email"
-             value="{{ email }}">
-    </div>
+        <form action="{{ url_for('signup') }}" method="POST" id="signupForm" novalidate>
+          <div class="field">
+            <label class="field-label" for="username">Username</label>
+            <input type="text" id="username" name="username" class="input"
+                   placeholder="Username (min. 3 characters, no spaces)" autocomplete="username"
+                   value="{{ username }}">
+          </div>
 
-    <div class="field">
-      <input type="password" id="password" name="password"
-             placeholder="Password" autocomplete="new-password">
-      <button type="button" class="toggle" id="toggle">Show</button>
-    </div>
+          <div class="field">
+            <label class="field-label" for="email">Gmail address</label>
+            <input type="email" id="email" name="email" class="input"
+                   placeholder="name@gmail.com" autocomplete="email"
+                   value="{{ email }}">
+          </div>
 
-    <button type="submit" class="signup-btn" id="signupBtn" disabled>Sign up</button>
+          <div class="field">
+            <label class="field-label" for="password">Password</label>
+            <div class="input-wrap">
+              <input type="password" id="password" name="password" class="input input--password"
+                     placeholder="At least 6 characters" autocomplete="new-password">
+              <button type="button" class="password-toggle squash-control" id="toggle" data-squash aria-pressed="false">Show</button>
+            </div>
+          </div>
 
-    <!-- Flask puts its error message here -->
-    <div class="error" id="error">{{ error }}</div>
-  </form>
+          <button type="submit" class="btn btn-primary btn-full magnetic-btn" id="signupBtn" disabled>Sign up</button>
 
-  <div class="login-link">Already have an account? <a href="/">Log in</a></div>
+          <div class="form-error" id="error" role="alert">{{ error }}</div>
+        </form>
 
-</div>
+        <div class="auth-switch">
+          Already have an account? <a href="/">Log in</a>
+        </div>
+      </section>
+    </main>
+  </div>
 
-<script>
-  const form      = document.getElementById('signupForm');
-  const username  = document.getElementById('username');
-  const email     = document.getElementById('email');
-  const password  = document.getElementById('password');
-  const signupBtn = document.getElementById('signupBtn');
-  const toggle    = document.getElementById('toggle');
-  const error     = document.getElementById('error');
+  <script>
+    (function () {
+      const form      = document.getElementById('signupForm');
+      const username  = document.getElementById('username');
+      const email     = document.getElementById('email');
+      const password  = document.getElementById('password');
+      const signupBtn = document.getElementById('signupBtn');
+      const toggle    = document.getElementById('toggle');
+      const error     = document.getElementById('error');
 
-  // 1. Button stays off until all three boxes have text
-  function updateButton() {
-    signupBtn.disabled = !(username.value.trim() && email.value.trim() && password.value);
-  }
-
-  // Run once when the page opens (in case Flask filled in the boxes)
-  updateButton();
-
-  // Run again every time the person types. Also clear the old error.
-  [username, email, password].forEach(function (box) {
-    box.addEventListener('input', function () {
+      function updateButton() {
+        signupBtn.disabled = !(username.value.trim() && email.value.trim() && password.value);
+      }
       updateButton();
-      error.textContent = '';
-    });
-  });
 
-  // 2. Show / Hide the password
-  toggle.addEventListener('click', function () {
-    const hidden = password.type === 'password';
-    password.type = hidden ? 'text' : 'password';
-    toggle.textContent = hidden ? 'Hide' : 'Show';
-  });
+      [username, email, password].forEach(function (box) {
+        box.addEventListener('input', function () {
+          updateButton();
+          error.textContent = '';
+        });
+      });
 
-  // 3. Check the boxes before sending to Flask
-  form.addEventListener('submit', function (event) {
-    const name  = username.value.trim();
-    const mail  = email.value.trim().toLowerCase();
-    let message = '';
+      toggle.addEventListener('click', function () {
+        const hidden = password.type === 'password';
+        password.type = hidden ? 'text' : 'password';
+        toggle.textContent = hidden ? 'Hide' : 'Show';
+        toggle.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+      });
 
-    if (name.length < 3) {
-      message = 'Username must be at least 3 characters.';
-    } else if (/\s/.test(name)) {
-      message = 'Username cannot have spaces.';
-    } else if (!/^[a-z0-9._%+-]+@gmail\.com$/.test(mail)) {
-      message = 'Please enter a valid Gmail address (like name@gmail.com).';
-    } else if (password.value.length < 6) {
-      message = 'Password must be at least 6 characters.';
-    }
+      form.addEventListener('submit', function (event) {
+        const name = username.value.trim();
+        const mail = email.value.trim().toLowerCase();
+        let message = '';
 
-    if (message) {
-      event.preventDefault();          // stop the form from being sent
-      error.textContent = message;     // show the red error
-    }
-    // If there is no message, the form goes to Flask by itself.
-  });
-</script>
+        if (name.length < 3) {
+          message = 'Username must be at least 3 characters.';
+        } else if (/\s/.test(name)) {
+          message = 'Username cannot have spaces.';
+        } else if (!/^[a-z0-9._%+-]+@gmail\.com$/.test(mail)) {
+          message = 'Please enter a valid Gmail address (like name@gmail.com).';
+        } else if (password.value.length < 6) {
+          message = 'Password must be at least 6 characters.';
+        }
+
+        if (message) {
+          event.preventDefault();
+          error.textContent = message;
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
